@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797970725247,
+      "tag": "0000_fluffy_king_bedlam",
+      "breakpoints": true
+    }
+  ]
+}

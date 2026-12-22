@@ -43,6 +43,12 @@ cynbit-smart-discovery/
    Copy-Item .env.example .env
    ```
 
+3. Set `DATABASE_URL` in `.env` to your PostgreSQL (Neon) connection string with SSL required, then apply database migrations:
+
+   ```bash
+   npm run db:migrate
+   ```
+
 ## Available Commands
 
 Run all commands from the repository root:
@@ -72,6 +78,26 @@ Run all commands from the repository root:
 
   ```bash
   npm start
+  ```
+
+## Database Commands (Drizzle ORM)
+
+- **Generate a migration from `server/db/schema.js`:**
+
+  ```bash
+  npm run db:generate
+  ```
+
+- **Apply pending migrations to PostgreSQL:**
+
+  ```bash
+  npm run db:migrate
+  ```
+
+- **Open Drizzle Studio to inspect tables:**
+
+  ```bash
+  npm run db:studio
   ```
 
 ## API Endpoints (Phase 1)

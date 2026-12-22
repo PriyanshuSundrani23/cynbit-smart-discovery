@@ -15,10 +15,14 @@
     "dev": "concurrently -n client,server -c cyan,green \"npm run dev --workspace=client\" \"npm run dev --workspace=server\"",
     "build": "npm run build --workspace=client",
     "start": "npm start --workspace=server",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
+    "drizzle-kit": "^0.31.11",
     "supertest": "^7.0.0",
     "vitest": "^3.0.0"
   }
