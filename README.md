@@ -1,0 +1,80 @@
+# Cynbit Smart Project Discovery
+
+> Unofficial assessment prototype. Not affiliated with or operated by Cynbit. Nothing is sent to Cynbit. Use fictional details only.
+
+An incremental full-stack prototype for guiding non-technical business owners into structured project briefs.
+
+## Repository Structure
+
+```text
+cynbit-smart-discovery/
+├── client/          # React + Vite + Tailwind CSS frontend
+├── server/          # Express.js backend (ES modules)
+├── shared/          # Shared constants and validation schemas
+├── tests/           # Vitest + Supertest automated tests
+├── docs/            # Audit and PRD documentation
+├── .env.example     # Example environment variables
+├── .gitignore
+└── package.json     # Root npm workspace configuration
+```
+
+## Prerequisites
+
+- Node.js `>= 22.0.0`
+- npm `>= 10`
+
+## Local Setup
+
+1. Install all workspace dependencies from the repository root:
+
+   ```bash
+   npm install
+   ```
+
+2. Create a local `.env` file from the example:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   On Windows PowerShell:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+## Available Commands
+
+Run all commands from the repository root:
+
+- **Development (frontend + backend):**
+
+  ```bash
+  npm run dev
+  ```
+
+  - Frontend runs on `http://localhost:5173` (proxies `/api` to `http://localhost:3001`)
+  - Backend runs on `http://localhost:3001`
+
+- **Run automated tests:**
+
+  ```bash
+  npm test
+  ```
+
+- **Build frontend for production:**
+
+  ```bash
+  npm run build
+  ```
+
+- **Start production server (serves API + built React app):**
+
+  ```bash
+  npm start
+  ```
+
+## API Endpoints (Phase 1)
+
+- `GET /api/health` — Returns `200 OK` with `{ "status": "ok" }`
+- Unknown `/api/*` routes — Return `404 Not Found` with JSON `{ "error": { "code": "NOT_FOUND", "message": "API endpoint not found." } }`
