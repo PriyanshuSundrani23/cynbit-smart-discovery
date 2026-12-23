@@ -100,7 +100,9 @@ Run all commands from the repository root:
   npm run db:studio
   ```
 
-## API Endpoints (Phase 1)
+## API Endpoints
 
 - `GET /api/health` — Returns `200 OK` with `{ "status": "ok" }`
+- `POST /api/recommendations` — Validates `{ answers }` and returns `{ rulesVersion, recommendation, solutionPreview, brief }` using deterministic rules and predefined templates (no generative AI; nothing stored).
+- `POST /api/inquiries` — Validates `{ submissionId, answers, brief, contact, consent, website }`, recalculates the recommendation server-side, and stores the sample inquiry idempotently in PostgreSQL (`201` or `200`).
 - Unknown `/api/*` routes — Return `404 Not Found` with JSON `{ "error": { "code": "NOT_FOUND", "message": "API endpoint not found." } }`

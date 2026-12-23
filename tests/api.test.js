@@ -110,6 +110,14 @@ describe('POST /api/recommendations', () => {
       summary: expect.any(String),
       notes: '',
     });
+    expect(res.body.solutionPreview).toMatchObject({
+      title: expect.any(String),
+      description: expect.any(String),
+      capabilities: expect.any(Array),
+      benefits: expect.any(Array),
+      currentWorkflow: expect.any(Array),
+      proposedWorkflow: expect.any(Array),
+    });
   });
 
   it('rejects invalid answers and unknown fields with 400', async () => {

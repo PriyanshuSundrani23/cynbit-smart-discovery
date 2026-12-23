@@ -217,13 +217,15 @@ Suggested layout: `client/`, `server/` (`routes`, `rules`, `db`, `middleware`), 
 
 | Method and path | Request | Success |
 | --- | --- | --- |
-| `POST /api/recommendations` | `{ answers }` | `200 { recommendation, brief, rulesVersion }`; stores nothing |
+| `POST /api/recommendations` | `{ answers }` | `200 { recommendation, solutionPreview, brief, rulesVersion }`; stores nothing |
 | `POST /api/inquiries` | `{ submissionId, answers, brief, contact, consent, website }` | `201 { referenceId }`; a repeat returns `200` with the same ID |
 | `GET /api/health` | none | `200 { status: "ok" }` |
 
 `brief` contains only `title` (1 to 120 characters), `summary` (1 to 2000) and `notes` (0 to 1000). `website` is a hidden honeypot and must be empty.
 
 There is deliberately no endpoint to read or list inquiries, because there is no authentication.
+
+> **Post-MVP Extension (Phase 6.1 — Personalized Solution Preview):** `POST /api/recommendations` also returns a `solutionPreview` object (`title`, `description`, `capabilities`, `benefits`, `currentWorkflow`, `proposedWorkflow`) assembled from deterministic, predefined templates in `server/rules/solutionTemplates.js` using selected problems, existing tools, and intended audience. No external AI or LLM APIs are used, and `solutionPreview` is not persisted to PostgreSQL.
 
 ### 7.2 Validation and errors
 

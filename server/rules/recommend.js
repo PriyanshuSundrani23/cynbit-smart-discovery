@@ -5,6 +5,7 @@ import {
   TIMELINE_OPTIONS,
   TOOL_OPTIONS,
 } from '@cynbit/shared';
+import { SOLUTION_TEMPLATES } from './solutionTemplates.js';
 
 export const RULES_VERSION = '1';
 
@@ -105,51 +106,159 @@ function calculateScores(answers) {
   return scores;
 }
 
+const PROBLEM_TITLES = {
+  manual_work: 'Business Process Automation',
+  disconnected_tools: 'Business Systems Integration',
+  outdated_system: 'Software Modernization',
+  new_product: 'Digital Product Development',
+  not_found: 'Digital Visibility Improvement',
+  slow_replies: 'Customer Response Automation',
+  reliability: 'System Reliability & Performance',
+  reviews: 'Customer Review Management',
+  rentals: 'Tenant & Rent Management',
+  not_sure: 'Project Discovery Brief',
+};
+
 function buildBrief(answers, recommendation) {
-  const problemText = answers.problems.map((p) => PROBLEM_LABELS[p]).join(' and ');
-  const rawTitle =
-    answers.problems.length === 1 && answers.problems[0] === 'not_sure'
-      ? 'Project discovery brief'
-      : `Project brief: ${problemText}`;
+  const mappedTitles = answers.problems.map((p) => PROBLEM_TITLES[p] || PROBLEM_LABELS[p]);
+  const rawTitle = mappedTitles.join(' & ');
   const title = rawTitle.length <= 120 ? rawTitle : `${rawTitle.slice(0, 117)}...`;
 
-  const toolsText = answers.tools.map((t) => TOOL_LABELS[t]).join(', ');
+  const problemText = answers.problems.map((p) => PROBLEM_LABELS[p].toLowerCase()).join(' and ');
+  const toolsText = answers.tools.map((t) => TOOL_LABELS[t].toLowerCase()).join(', ');
   const audienceText = AUDIENCE_LABELS[answers.audience];
   const timelineText = TIMELINE_LABELS[answers.timeline];
   const budgetText = answers.budget ? BUDGET_LABELS[answers.budget] : 'Not provided';
 
-  const sentences = [
-    `Focus area: ${problemText}.`,
-    `Current tools: ${toolsText}.`,
-    `Intended users: ${audienceText}.`,
-  ];
+  const isNotSure = answers.problems.length === 1 && answers.problems[0] === 'not_sure';
+  const overviewLine = isNotSure
+    ? `Overview: The business would like to explore options through a discovery call. Current tools: ${toolsText}.`
+    : `Overview: The business is looking to address ${problemText}. Current tools: ${toolsText}.`;
 
+  const scopeParts = [`Intended users: ${audienceText}.`];
   if (answers.industry) {
-    sentences.push(`Industry: ${answers.industry}.`);
+    scopeParts.push(`Industry: ${answers.industry}.`);
   }
+  scopeParts.push(`Target timeline: ${timelineText}.`);
+  scopeParts.push(`Estimated budget: ${budgetText}.`);
 
-  sentences.push(`Target timeline: ${timelineText}.`);
-  sentences.push(`Estimated budget: ${budgetText}.`);
+  const blocks = [overviewLine, scopeParts.join(' ')];
 
   if (answers.description) {
-    sentences.push(`Context: ${answers.description}`);
+    blocks.push(`Context: ${answers.description}`);
   }
 
   if (recommendation.primary) {
     const suggested = recommendation.secondary
       ? `${recommendation.primary.name} (with ${recommendation.secondary.name})`
       : recommendation.primary.name;
-    sentences.push(`Suggested direction: ${suggested}.`);
+    blocks.push(`Suggested starting direction: ${suggested}.`);
   } else {
-    sentences.push('Suggested direction: Start with a discovery call.');
+    blocks.push('Suggested starting direction: Start with a discovery call.');
   }
 
-  const summary = sentences.join(' ').slice(0, 2000);
+  const summary = blocks.join('\n\n').slice(0, 2000);
 
   return {
     title,
     summary,
     notes: '',
+  };
+}
+
+function selectLeadAndCompanion(problems, primaryCode) {
+  if (problems.length <= 1 || !primaryCode) {
+    return { lead: problems[0], companion: null };
+  }
+
+  const [first, second] = problems;
+  const firstScore = PROBLEM_RULES[first].scores[primaryCode] || 0;
+  const secondScore = PROBLEM_RULES[second].scores[primaryCode] || 0;
+
+  if (secondScore > firstScore) {
+    return { lead: second, companion: first };
+  }
+  return { lead: first, companion: second };
+}
+
+function personalizeWorkflow(currentWorkflow, tools, lead) {
+  if (lead === 'not_sure') return [...currentWorkflow];
+
+  const steps = [...currentWorkflow];
+  const has = (t) => tools.includes(t);
+
+  if (has('messaging') && (has('spreadsheets') || has('paper'))) {
+    steps[0] = 'Communication tools';
+    if (steps.length >= 2 && (lead === 'disconnected_tools' || lead === 'manual_work')) {
+      steps[1] = has('spreadsheets') ? 'Manual entry into spreadsheets' : 'Manual entry into paper records';
+    }
+  } else if (has('spreadsheets') && (lead === 'disconnected_tools' || lead === 'manual_work')) {
+    steps[0] = 'Separate spreadsheets';
+  } else if (has('paper') && (lead === 'manual_work' || lead === 'rentals')) {
+    steps[0] = 'Paper records and manual logs';
+  } else if (has('messaging') && lead === 'slow_replies') {
+    steps[0] = 'Phone, email, or chat inquiries';
+  } else if (has('business_software') && lead === 'disconnected_tools') {
+    steps[0] = 'Existing business software';
+  } else if (has('nothing') && lead === 'new_product') {
+    steps[0] = 'No website or digital system yet';
+  }
+
+  return steps;
+}
+
+function buildSolutionPreview(answers, recommendation) {
+  const { lead, companion } = selectLeadAndCompanion(
+    answers.problems,
+    recommendation.primary?.code ?? null,
+  );
+  const leadTemplate = SOLUTION_TEMPLATES[lead] || SOLUTION_TEMPLATES.not_sure;
+  const companionTemplate = companion ? SOLUTION_TEMPLATES[companion] : null;
+
+  let description = leadTemplate.description;
+
+  if (companionTemplate) {
+    if (recommendation.secondary) {
+      description += ` Alongside this, it can incorporate ${companionTemplate.title.toLowerCase()} to support ${recommendation.secondary.name}.`;
+    } else {
+      description += ` It can also address ${PROBLEM_LABELS[companion].toLowerCase()} within the same workflow.`;
+    }
+  }
+
+  if (lead !== 'not_sure') {
+    if (answers.audience === 'team') {
+      description += " Designed around your internal team's daily workflow.";
+    } else if (answers.audience === 'customers') {
+      description += ' Designed to make the experience clearer for your customers.';
+    } else if (answers.audience === 'both') {
+      description += ' Designed to support both your internal team and your customers.';
+    }
+  }
+
+  let capabilities = leadTemplate.capabilities.slice(0, 4);
+  let benefits = leadTemplate.benefits.slice(0, 4);
+
+  if (companionTemplate) {
+    const leadCapTitles = new Set(leadTemplate.capabilities.slice(0, 3).map((c) => c.title));
+    const extraCap = companionTemplate.capabilities.find((c) => !leadCapTitles.has(c.title));
+    capabilities = extraCap
+      ? [...leadTemplate.capabilities.slice(0, 3), extraCap]
+      : leadTemplate.capabilities.slice(0, 4);
+
+    const leadBenefitSet = new Set(leadTemplate.benefits.slice(0, 3));
+    const extraBenefit = companionTemplate.benefits.find((b) => !leadBenefitSet.has(b));
+    benefits = extraBenefit
+      ? [...leadTemplate.benefits.slice(0, 3), extraBenefit]
+      : leadTemplate.benefits.slice(0, 4);
+  }
+
+  return {
+    title: leadTemplate.title,
+    description,
+    capabilities,
+    benefits,
+    currentWorkflow: personalizeWorkflow(leadTemplate.currentWorkflow, answers.tools, lead),
+    proposedWorkflow: [...leadTemplate.proposedWorkflow],
   };
 }
 
@@ -187,10 +296,12 @@ export function generateRecommendation(answers) {
   };
 
   const brief = buildBrief(answers, recommendation);
+  const solutionPreview = buildSolutionPreview(answers, recommendation);
 
   return {
     rulesVersion: RULES_VERSION,
     recommendation,
+    solutionPreview,
     brief,
   };
 }

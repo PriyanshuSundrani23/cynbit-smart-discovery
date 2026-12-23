@@ -188,12 +188,114 @@ describe('recommendation engine — tie-breaking, adjustments, brief, and budget
       }),
     );
 
-    expect(out.brief.title.length).toBeGreaterThan(0);
+    expect(out.brief.title).toBe('Business Process Automation & Business Systems Integration');
     expect(out.brief.title.length).toBeLessThanOrEqual(120);
     expect(out.brief.summary.length).toBeGreaterThan(0);
     expect(out.brief.summary.length).toBeLessThanOrEqual(2000);
     expect(out.brief.notes).toBe('');
+    expect(out.brief.summary).toContain('Overview:');
     expect(out.brief.summary).toContain('Orders are copied from WhatsApp into Excel every evening.');
+    expect(out.brief.summary).toContain('Suggested starting direction:');
     expect(JSON.stringify(out.recommendation)).not.toMatch(/\bscore\b|%/i);
+  });
+
+  it('maps problem options to professional brief titles', () => {
+    expect(
+      generateRecommendation(makeAnswers({ problems: ['outdated_system'] })).brief.title,
+    ).toBe('Software Modernization');
+    expect(
+      generateRecommendation(makeAnswers({ problems: ['new_product'] })).brief.title,
+    ).toBe('Digital Product Development');
+    expect(
+      generateRecommendation(makeAnswers({ problems: ['not_found'] })).brief.title,
+    ).toBe('Digital Visibility Improvement');
+    expect(
+      generateRecommendation(makeAnswers({ problems: ['not_sure'], tools: ['not_sure'] })).brief
+        .title,
+    ).toBe('Project Discovery Brief');
+  });
+});
+
+describe('solutionPreview generation', () => {
+  const expectedTitles = {
+    manual_work: 'Business Process Automation',
+    disconnected_tools: 'Connected Business Management System',
+    outdated_system: 'Business Software Modernization',
+    new_product: 'Custom Website or Application',
+    not_found: 'Online Visibility and Search Optimization',
+    slow_replies: 'Customer Inquiry and Follow-up Automation',
+    reliability: 'System Performance and Reliability Improvement',
+    reviews: 'Customer Review Management',
+    rentals: 'Digital Property and Rental Management',
+    not_sure: 'Guided Business Discovery',
+  };
+
+  it.each(Object.entries(expectedTitles))(
+    'produces a structured preview for %s',
+    (problem, expectedTitle) => {
+      const tools = problem === 'not_sure' ? ['not_sure'] : ['paper'];
+      const out = generateRecommendation(makeAnswers({ problems: [problem], tools }));
+
+      expect(out.solutionPreview.title).toBe(expectedTitle);
+      expect(out.solutionPreview.description.length).toBeGreaterThan(20);
+      expect(out.solutionPreview.capabilities.length).toBeGreaterThanOrEqual(3);
+      expect(out.solutionPreview.capabilities.length).toBeLessThanOrEqual(4);
+      expect(out.solutionPreview.benefits.length).toBeGreaterThanOrEqual(3);
+      expect(out.solutionPreview.benefits.length).toBeLessThanOrEqual(4);
+      expect(out.solutionPreview.currentWorkflow.length).toBeGreaterThanOrEqual(3);
+      expect(out.solutionPreview.proposedWorkflow.length).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it('blends two-problem combinations consistently with primary and secondary services', () => {
+    const out = generateRecommendation(
+      makeAnswers({
+        problems: ['manual_work', 'disconnected_tools'],
+        tools: ['business_software'],
+      }),
+    );
+
+    expect(out.recommendation.primary?.code).toBe('AI');
+    expect(out.recommendation.secondary?.code).toBe('SW');
+    expect(out.solutionPreview.title).toBe('Business Process Automation');
+    expect(out.solutionPreview.description).toContain('Software development and cloud');
+    expect(out.solutionPreview.capabilities).toHaveLength(4);
+    expect(out.solutionPreview.benefits).toHaveLength(4);
+  });
+
+  it('personalizes workflow steps based on existing tools without changing scores', () => {
+    const messagingAndSheets = generateRecommendation(
+      makeAnswers({
+        problems: ['disconnected_tools'],
+        tools: ['messaging', 'spreadsheets'],
+      }),
+    );
+    const paperOnly = generateRecommendation(
+      makeAnswers({
+        problems: ['manual_work'],
+        tools: ['paper'],
+      }),
+    );
+
+    expect(messagingAndSheets.solutionPreview.currentWorkflow).toContain('Communication tools');
+    expect(messagingAndSheets.solutionPreview.currentWorkflow).toContain(
+      'Manual entry into spreadsheets',
+    );
+    expect(paperOnly.solutionPreview.currentWorkflow).toContain('Paper records and manual logs');
+  });
+
+  it('is deterministic and independent of budget', () => {
+    const input = makeAnswers({
+      problems: ['not_found', 'disconnected_tools'],
+      tools: ['website', 'spreadsheets'],
+      audience: 'both',
+    });
+
+    const first = generateRecommendation(input);
+    const second = generateRecommendation(input);
+    const withBudget = generateRecommendation({ ...input, budget: 'over_5l' });
+
+    expect(first.solutionPreview).toEqual(second.solutionPreview);
+    expect(first.solutionPreview).toEqual(withBudget.solutionPreview);
   });
 });
