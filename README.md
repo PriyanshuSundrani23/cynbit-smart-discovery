@@ -1,5 +1,21 @@
 # Cynbit Smart Project Discovery
 
+## Assessment Deliverables
+
+Technical assessment for the Full Stack Developer Intern role at Cynbit: *Improve Cynbit's Website*.
+
+| Deliverable | Link |
+| Live prototype | [cynbit-smart-discovery.onrender.com](https://cynbit-smart-discovery.onrender.com) |
+| Source code | [GitHub repository](https://github.com/PriyanshuSundrani23/cynbit-smart-discovery) |
+| Technical Report (PDF) | [View Report](./docs/Technical_Assessment_Report.pdf) |
+| Technical Report (Word) | [Download Report](./docs/Technical_Assessment_Report.docx) |
+
+The app is on Render's free tier, so the first load can take a little longer.
+
+This is an unofficial prototype, not affiliated with Cynbit. Nothing you submit is sent to them.
+
+**Disclaimer:** This is an unofficial assessment prototype. It is not affiliated with or operated by Cynbit. Sample inquiries are not transmitted to Cynbit.
+
 > Unofficial assessment prototype. Not affiliated with or operated by Cynbit. Nothing is sent to Cynbit. Use fictional details only.
 
 An incremental full-stack prototype for guiding non-technical business owners into structured project briefs.
