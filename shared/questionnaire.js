@@ -98,3 +98,74 @@ export const answersSchema = z
     budget: z.enum(BUDGET_VALUES).optional(),
   })
   .strict();
+
+export const recommendationRequestSchema = z
+  .object({
+    answers: answersSchema,
+  })
+  .strict();
+
+const SAMPLE_EMAIL_DOMAINS = ['@example.com', '@example.org', '@example.net'];
+
+export function isAllowedSampleEmail(email) {
+  const lower = email.toLowerCase();
+  return SAMPLE_EMAIL_DOMAINS.some((domain) => lower.endsWith(domain)) || lower.endsWith('.test');
+}
+
+export const briefSchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(1, 'Brief title is required.')
+      .max(120, 'Brief title must be 120 characters or fewer.'),
+    summary: z
+      .string()
+      .trim()
+      .min(1, 'Brief summary is required.')
+      .max(2000, 'Brief summary must be 2000 characters or fewer.'),
+    notes: z
+      .string()
+      .trim()
+      .max(1000, 'Notes must be 1000 characters or fewer.')
+      .optional()
+      .default(''),
+  })
+  .strict();
+
+export const contactSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, 'Name must be at least 2 characters.')
+      .max(80, 'Name must be 80 characters or fewer.'),
+    email: z
+      .string()
+      .trim()
+      .email('Enter a valid email address.')
+      .refine(isAllowedSampleEmail, {
+        message: 'Use a sample email ending in @example.com, @example.org, @example.net, or .test.',
+      }),
+    company: z
+      .string()
+      .trim()
+      .max(120, 'Company must be 120 characters or fewer.')
+      .optional()
+      .default(''),
+  })
+  .strict();
+
+export const inquiryRequestSchema = z
+  .object({
+    submissionId: z.string().uuid('Invalid submission ID.'),
+    answers: answersSchema,
+    brief: briefSchema,
+    contact: contactSchema,
+    consent: z.literal(true, {
+      message: 'Consent is required to submit.',
+    }),
+    website: z.string().max(0, 'Invalid submission.'),
+  })
+  .strict();
+

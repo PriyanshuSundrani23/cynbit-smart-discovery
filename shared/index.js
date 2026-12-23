@@ -10,4 +10,9 @@ export {
   TIMELINE_OPTIONS,
   TOOL_OPTIONS,
   answersSchema,
+  briefSchema,
+  contactSchema,
+  inquiryRequestSchema,
+  isAllowedSampleEmail,
+  recommendationRequestSchema,
 } from './questionnaire.js';

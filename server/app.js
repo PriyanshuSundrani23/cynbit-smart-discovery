@@ -3,15 +3,22 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import helmet from 'helmet';
+import { createInquiryLimiter, createRecommendationLimiter } from './middleware/rateLimit.js';
+import { createInquiriesRouter } from './routes/inquiries.js';
+import { createRecommendationsRouter } from './routes/recommendations.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 /**
  * Create and configure the Express application without starting the HTTP server.
- * Separating app creation from server startup supports automated testing with Supertest.
+ * Accepts optional dependencies so tests can inject a mock database or custom limiters.
  */
-export function createApp() {
+export function createApp({
+  db = null,
+  recommendationLimiter = createRecommendationLimiter(),
+  inquiryLimiter = createInquiryLimiter(),
+} = {}) {
   const app = express();
 
   app.set('trust proxy', 1);
@@ -21,6 +28,21 @@ export function createApp() {
   app.get('/api/health', (_req, res) => {
     res.status(200).json({ status: 'ok' });
   });
+
+  app.use('/api/recommendations', recommendationLimiter, createRecommendationsRouter());
+
+  if (db) {
+    app.use('/api/inquiries', inquiryLimiter, createInquiriesRouter({ db }));
+  } else {
+    app.post('/api/inquiries', inquiryLimiter, (_req, res) => {
+      res.status(503).json({
+        error: {
+          code: 'DATABASE_UNAVAILABLE',
+          message: 'Database connection is not configured.',
+        },
+      });
+    });
+  }
 
   // Return JSON 404 for any unknown API route instead of falling through to the SPA.
   app.use('/api', (_req, res) => {
@@ -42,7 +64,7 @@ export function createApp() {
     });
   }
 
-  // Centralized error handler returning structured JSON without stack traces.
+  // Centralized error handler returning structured JSON without stack traces or DB details.
   app.use((err, _req, res, _next) => {
     if (err.type === 'entity.too.large') {
       return res.status(413).json({
@@ -58,6 +80,15 @@ export function createApp() {
         error: {
           code: 'INVALID_JSON',
           message: 'Malformed JSON request body.',
+        },
+      });
+    }
+
+    if (err.isDatabaseError) {
+      return res.status(503).json({
+        error: {
+          code: 'DATABASE_UNAVAILABLE',
+          message: 'Unable to save your inquiry right now. Please try again.',
         },
       });
     }
